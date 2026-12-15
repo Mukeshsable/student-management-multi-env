@@ -24,11 +24,7 @@ on:
 permissions:
   contents: read
 
-env:
-  DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-
 jobs:
-
   build:
     name: Test and Build Docker Images
     if: github.event_name == 'push'
@@ -80,7 +76,7 @@ jobs:
     name: Deploy to DEV
     if: github.event_name == 'push'
     needs: build
-    runs-on: [self-hosted, linux, x64, ec2-deploy]
+    runs-on: [self-hosted, linux, x64]
     environment: dev
 
     steps:
@@ -93,25 +89,24 @@ jobs:
         run: |
           set -e
           cd /opt/student-app
-
           sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$IMAGE_TAG/" dev.env
 
           docker compose \
             -p student-dev \
             --env-file dev.env \
-            -f "$GITHUB_WORKSPACE/docker-compose.yml" \
+            -f "$GITHUB_WORKSPACE/docker-compose.multi-env.yml" \
             pull
 
           docker compose \
             -p student-dev \
             --env-file dev.env \
-            -f "$GITHUB_WORKSPACE/docker-compose.yml" \
+            -f "$GITHUB_WORKSPACE/docker-compose.multi-env.yml" \
             up -d --remove-orphans
 
   promote-qa:
     name: Promote to QA
     if: github.event_name == 'workflow_dispatch' && inputs.target_environment == 'qa'
-    runs-on: [self-hosted, linux, x64, ec2-deploy]
+    runs-on: [self-hosted, linux, x64]
     environment: qa
 
     steps:
@@ -133,25 +128,24 @@ jobs:
         run: |
           set -e
           cd /opt/student-app
-
           sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$IMAGE_TAG/" qa.env
 
           docker compose \
             -p student-qa \
             --env-file qa.env \
-            -f "$GITHUB_WORKSPACE/docker-compose.yml" \
+            -f "$GITHUB_WORKSPACE/docker-compose.multi-env.yml" \
             pull
 
           docker compose \
             -p student-qa \
             --env-file qa.env \
-            -f "$GITHUB_WORKSPACE/docker-compose.yml" \
+            -f "$GITHUB_WORKSPACE/docker-compose.multi-env.yml" \
             up -d --remove-orphans
 
   promote-production:
     name: Promote to PRODUCTION
     if: github.event_name == 'workflow_dispatch' && inputs.target_environment == 'production'
-    runs-on: [self-hosted, linux, x64, ec2-deploy]
+    runs-on: [self-hosted, linux, x64]
     environment: production
 
     steps:
@@ -173,17 +167,17 @@ jobs:
         run: |
           set -e
           cd /opt/student-app
-
           sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$IMAGE_TAG/" prod.env
 
           docker compose \
             -p student-prod \
             --env-file prod.env \
-            -f "$GITHUB_WORKSPACE/docker-compose.yml" \
+            -f "$GITHUB_WORKSPACE/docker-compose.multi-env.yml" \
             pull
 
           docker compose \
             -p student-prod \
             --env-file prod.env \
-            -f "$GITHUB_WORKSPACE/docker-compose.yml" \
+            -f "$GITHUB_WORKSPACE/docker-compose.multi-env.yml" \
             up -d --remove-orphans
+
